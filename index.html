@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATSCrack — AI CV Optimizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --bg2: #111118; --bg3: #1a1a24;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+    --text: #e8e8f0; --muted: #7070a0;
+    --accent: #7c6af7; --accent2: #a855f7;
+    --green: #22d3a0; --red: #f87171; --amber: #fbbf24;
+    --glow: rgba(124,106,247,0.15);
+  }
+  body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  header { padding: 20px 32px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); background: rgba(10,10,15,0.95); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); }
+  .logo-badge { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: grid; place-items: center; font-size: 18px; font-weight: 700; color: #fff; }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  header h1 span { color: var(--accent); }
+  .header-tag { margin-left: auto; background: rgba(124,106,247,0.12); border: 1px solid rgba(124,106,247,0.3); color: var(--accent); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .tab-bar { display: flex; gap: 2px; padding: 16px 32px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.2s; border: 1px solid transparent; border-bottom: none; user-select: none; white-space: nowrap; }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .tab.active { color: var(--text); background: var(--bg2); border-color: var(--border); border-bottom-color: var(--bg2); margin-bottom: -1px; }
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } .main { padding: 20px 16px; } }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  textarea, input, select { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 12px 14px; resize: vertical; outline: none; transition: border-color 0.2s; }
+  textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+  textarea { min-height: 180px; line-height: 1.7; }
+  input { min-height: 40px; resize: none; }
+  select option { background: var(--bg3); }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  .field { margin-bottom: 16px; }
+  .btn { padding: 12px 24px; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--border2); }
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+  .score-ring { display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg3); border-radius: 10px; margin-bottom: 20px; }
+  .ring-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--accent); }
+  .score-meta h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .score-meta p { font-size: 13px; color: var(--muted); }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; font-family: 'JetBrains Mono', monospace; }
+  .chip-found { background: rgba(34,211,160,0.12); color: var(--green); border: 1px solid rgba(34,211,160,0.25); }
+  .chip-missing { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+  .output-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 13px; line-height: 1.8; min-height: 200px; white-space: pre-wrap; font-family: 'JetBrains Mono', monospace; position: relative; color: var(--text); }
+  .company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .company-card { padding: 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; user-select: none; }
+  .company-card:hover { border-color: var(--accent); background: rgba(124,106,247,0.08); }
+  .company-card.selected { border-color: var(--accent); background: var(--glow); }
+  .company-emoji { font-size: 22px; }
+  .company-name { font-size: 13px; font-weight: 600; }
+  .company-type { font-size: 11px; color: var(--muted); }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 700px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+  .metric-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .metric-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .copy-btn { position: absolute; top: 10px; right: 10px; padding: 5px 10px; background: rgba(124,106,247,0.15); border: 1px solid rgba(124,106,247,0.25); color: var(--accent); border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; font-weight: 500; }
+  .copy-btn:hover { background: rgba(124,106,247,0.25); }
+  .action-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .hero { text-align: center; padding: 40px 20px 32px; }
+  .hero h2 { font-size: 36px; font-weight: 700; letter-spacing: -1px; line-height: 1.2; }
+  .hero h2 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { color: var(--muted); margin-top: 10px; font-size: 15px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .step-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 28px 0; }
+  @media (max-width: 600px) { .step-row { grid-template-columns: 1fr; } .hero h2 { font-size: 26px; } }
+  .step-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+  .step-num { width: 32px; height: 32px; background: var(--glow); border: 1px solid rgba(124,106,247,0.35); border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--accent); margin: 0 auto 8px; }
+  .step-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .step-card p { font-size: 12px; color: var(--muted); }
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  .spinner.active { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .pill-idle { background: rgba(112,112,160,0.12); color: var(--muted); border: 1px solid rgba(112,112,160,0.2); }
+  .pill-running { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.3); }
+  .pill-done { background: rgba(34,211,160,0.12); color: var(--green); border: 1px solid rgba(34,211,160,0.25); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  .section-heading { font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .api-key-bar { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2); border-radius: 10px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .api-key-bar label { color: var(--amber); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .api-key-bar input { flex: 1; min-width: 200px; border-color: rgba(251,191,36,0.25); }
+  .api-key-bar input:focus { border-color: var(--amber); }
+  .api-note { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">A</div>
+  <h1>ATS<span>Crack</span></h1>
+  <div style="height:20px;width:1px;background:var(--border);margin:0 4px"></div>
+  <span style="font-size:13px;color:var(--muted)">CV Intelligence Engine</span>
+  <div class="header-tag">v1.0 · AI-Powered</div>
+</header>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('home')">🏠 Home</div>
+  <div class="tab" onclick="switchTab('analyze')">🔍 Analyze CV</div>
+  <div class="tab" onclick="switchTab('tailor')">✂️ Tailor CV</div>
+  <div class="tab" onclick="switchTab('templates')">🏆 Templates</div>
+</div>
+
+<!-- HOME -->
+<div class="tab-panel active main" id="tab-home">
+  <div class="hero">
+    <h2>Beat the <span>ATS Algorithm</span><br>Get Seen by Humans</h2>
+    <p>Powered by Claude AI. Built for engineers, designers, and leaders applying to top global companies.</p>
+  </div>
+
+  <div class="api-key-bar">
+    <label>🔑 Anthropic API Key</label>
+    <input type="password" id="api-key-home" placeholder="sk-ant-..." oninput="saveKey(this.value)">
+    <span class="api-note">Stored only in your browser. Get yours free at console.anthropic.com</span>
+  </div>
+
+  <div class="step-row">
+    <div class="step-card"><div class="step-num">1</div><h4>Enter API Key</h4><p>Free tier available at console.anthropic.com</p></div>
+    <div class="step-card"><div class="step-num">2</div><h4>Paste Your CV + JD</h4><p>Raw text or structured content — AI reads it all</p></div>
+    <div class="step-card"><div class="step-num">3</div><h4>Get ATS Score + Rewrite</h4><p>Keyword gaps, score, and a tailored CV</p></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:500px;margin:0 auto 32px;">
+    <button class="btn btn-primary" onclick="switchTab('analyze')" style="justify-content:center;padding:16px;">🔍 Analyze My CV</button>
+    <button class="btn btn-secondary" onclick="switchTab('tailor')" style="justify-content:center;padding:16px;">✂️ Tailor to a Job</button>
+  </div>
+
+  <hr>
+  <div class="section-heading">🎯 Supported Target Companies</div>
+  <div class="company-grid" id="home-company-grid"></div>
+</div>
+
+<!-- ANALYZE -->
+<div class="tab-panel main" id="tab-analyze">
+  <div class="section-heading">🔍 ATS Score Analysis</div>
+  <div class="api-key-bar">
+    <label>🔑 API Key</label>
+    <input type="password" id="api-key-analyze" placeholder="sk-ant-..." oninput="saveKey(this.value)">
+    <span class="api-note">Enter your Anthropic API key above</span>
+  </div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="card-title"><div class="dot"></div>Your CV & Job Details</div>
+        <div class="field">
+          <label>Your CV (paste full text)</label>
+          <textarea id="cv-input-analyze" placeholder="Paste your full CV text here...
+
+WORK EXPERIENCE
+Software Engineer at XYZ Corp (2022–Present)
+• Built REST APIs using Python and FastAPI
+• Led team of 3 engineers...
+
+SKILLS
+Python, JavaScript, AWS, Docker..."></textarea>
+        </div>
+        <div class="field">
+          <label>Job Title</label>
+          <input id="job-title-analyze" type="text" placeholder="e.g. Senior Software Engineer">
+        </div>
+        <div class="field">
+          <label>Job Description</label>
+          <textarea id="jd-input-analyze" placeholder="Paste the full job description here..." style="min-height:120px"></textarea>
+        </div>
+        <div class="field">
+          <label>Target Company</label>
+          <select id="company-analyze">
+            <option value="">— Select company —</option>
+            <option>Google</option><option>Meta</option><option>OpenAI</option>
+            <option>Anthropic</option><option>Microsoft</option><option>Amazon</option>
+            <option>Apple</option><option>Netflix</option><option>Stripe</option>
+            <option>SpaceX</option><option>F1 / Formula One Group</option><option>Motul</option>
+            <option>McKinsey</option><option>Goldman Sachs</option><option>Other</option>
+          </select>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="analyzeCV()" id="btn-analyze">
+            <div class="spinner" id="spinner-analyze"></div>Run ATS Analysis
+          </button>
+          <span class="status-pill pill-idle" id="status-analyze">Idle</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="analyze-results" style="display:none;">
+      <div class="score-ring">
+        <div class="ring-wrap">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="38" fill="none" stroke="rgba(124,106,247,0.1)" stroke-width="8"/>
+            <circle id="score-arc" cx="45" cy="45" r="38" fill="none" stroke="url(#scoreGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="239" stroke-dashoffset="239" style="transition:stroke-dashoffset 1s ease"/>
+            <defs><linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7c6af7"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+          <div class="ring-num" id="score-num">0</div>
+        </div>
+        <div class="score-meta">
+          <h3 id="score-label">—</h3>
+          <p id="score-desc" style="max-width:240px">Run analysis to see your ATS compatibility score</p>
+        </div>
+      </div>
+      <div class="metrics" id="metrics-row">
+        <div class="metric"><div class="metric-value" id="m-keywords">—</div><div class="metric-label">Keywords Matched</div></div>
+        <div class="metric"><div class="metric-value" id="m-missing">—</div><div class="metric-label">Missing Keywords</div></div>
+        <div class="metric"><div class="metric-value" id="m-format">—</div><div class="metric-label">Format Score</div></div>
+        <div class="metric"><div class="metric-value" id="m-impact">—</div><div class="metric-label">Impact Score</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><div class="dot" style="background:var(--green)"></div>Keywords Found</div>
+        <div class="chip-group" id="keywords-found"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><div class="dot" style="background:var(--red)"></div>Missing Keywords</div>
+        <div class="chip-group" id="keywords-missing"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="dot" style="background:var(--amber)"></div>AI Recommendations</div>
+        <div id="recommendations-text" style="font-size:13px;line-height:1.9;color:var(--text)"></div>
+      </div>
+    </div>
+    <div id="analyze-empty" class="card" style="display:flex;align-items:center;justify-content:center;min-height:300px;">
+      <p style="color:var(--muted);font-size:14px;text-align:center">Fill in your CV and job details,<br>then click "Run ATS Analysis"</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAILOR -->
+<div class="tab-panel main" id="tab-tailor">
+  <div class="section-heading">✂️ Tailor & Rewrite CV</div>
+  <div class="api-key-bar">
+    <label>🔑 API Key</label>
+    <input type="password" id="api-key-tailor" placeholder="sk-ant-..." oninput="saveKey(this.value)">
+    <span class="api-note">Enter your Anthropic API key above</span>
+  </div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="card-title"><div class="dot"></div>Input</div>
+        <div class="field">
+          <label>Your Current CV</label>
+          <textarea id="cv-input-tailor" placeholder="Paste your full CV here..."></textarea>
+        </div>
+        <div class="field">
+          <label>Target Role</label>
+          <input id="role-tailor" type="text" placeholder="e.g. Staff Machine Learning Engineer">
+        </div>
+        <div class="field">
+          <label>Target Company</label>
+          <select id="company-tailor">
+            <option value="">— Select company —</option>
+            <option>Google</option><option>Meta</option><option>OpenAI</option>
+            <option>Anthropic</option><option>Microsoft</option><option>Amazon</option>
+            <option>Apple</option><option>Netflix</option><option>Stripe</option>
+            <option>SpaceX</option><option>F1 / Formula One Group</option><option>Motul</option>
+            <option>McKinsey</option><option>Goldman Sachs</option><option>Other (General)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Job Description</label>
+          <textarea id="jd-tailor" placeholder="Paste the job description here..." style="min-height:100px"></textarea>
+        </div>
+        <div class="field">
+          <label>Rewrite Style</label>
+          <select id="style-tailor">
+            <option value="ats-optimized">ATS Optimized (Keyword-heavy)</option>
+            <option value="executive">Executive / Senior Leadership</option>
+            <option value="tech">Technical Deep-dive</option>
+            <option value="startup">Startup / High-Growth</option>
+            <option value="academic">Research / Academic</option>
+          </select>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="tailorCV()" id="btn-tailor">
+            <div class="spinner" id="spinner-tailor"></div>✂️ Rewrite My CV
+          </button>
+          <span class="status-pill pill-idle" id="status-tailor">Idle</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title"><div class="dot" style="background:var(--green)"></div>Tailored CV Output</div>
+        <div style="position:relative">
+          <div id="tailor-output" class="output-box"><span style="color:var(--muted);font-style:italic">Your tailored CV will appear here after processing...</span></div>
+          <button class="copy-btn" onclick="copyOutput('tailor-output')">Copy</button>
+        </div>
+        <div class="action-row" style="margin-top:12px">
+          <button class="btn btn-secondary btn-sm" onclick="exportCV()">📄 Export .txt</button>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('analyze')">🔍 Then Analyze it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATES -->
+<div class="tab-panel main" id="tab-templates">
+  <div class="section-heading">🏆 Elite Company CV Templates</div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Click a company to see its ATS format, culture keywords, and what hiring managers actually look for.</p>
+  <div class="company-grid" id="template-company-grid"></div>
+  <div id="template-output" style="margin-top:24px;display:none">
+    <div class="card">
+      <div class="card-title" id="template-title"><div class="dot" style="background:var(--amber)"></div>Template</div>
+      <div style="position:relative">
+        <div id="template-content" class="output-box" style="min-height:300px"></div>
+        <button class="copy-btn" onclick="copyOutput('template-content')">Copy</button>
+      </div>
+      <div class="action-row" style="margin-top:12px">
+        <button class="btn btn-primary btn-sm" onclick="useTemplate()">Use This Template →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COMPANIES = [
+  { name:"Google", emoji:"🔵", type:"Big Tech" },
+  { name:"Meta", emoji:"🔷", type:"Big Tech" },
+  { name:"OpenAI", emoji:"⚪", type:"AI Research" },
+  { name:"Anthropic", emoji:"🟣", type:"AI Safety" },
+  { name:"Microsoft", emoji:"🪟", type:"Big Tech" },
+  { name:"Amazon", emoji:"🟠", type:"Big Tech" },
+  { name:"Apple", emoji:"🍎", type:"Hardware/Software" },
+  { name:"Netflix", emoji:"🔴", type:"Streaming" },
+  { name:"Stripe", emoji:"🟢", type:"Fintech" },
+  { name:"SpaceX", emoji:"🚀", type:"Aerospace" },
+  { name:"F1 Group", emoji:"🏎️", type:"Motorsport" },
+  { name:"Motul", emoji:"🛢️", type:"Industry" },
+  { name:"McKinsey", emoji:"📊", type:"Consulting" },
+  { name:"Goldman Sachs", emoji:"💰", type:"Finance" },
+];
+
+const TEMPLATES = {
+  "Google":`GOOGLE CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT GOOGLE ATS LOOKS FOR:
+• Impact metrics: "Reduced latency by 40%", "Scaled to 10M users"
+• Algorithm/data structure keywords: LLD, HLD, distributed systems
+• Googleyness: "ambiguity", "cross-functional", "0→1"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME]
+your.email@gmail.com | LinkedIn | GitHub
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+Results-driven Software Engineer with X years building large-scale distributed systems.
+Expert in [Python/Java/Go], strong foundation in algorithms and system design.
+Passionate about solving ambiguous problems at global scale.
+
+SKILLS
+Languages: Python, Java, Go, C++
+Infrastructure: Kubernetes, GCP, BigQuery, Spanner
+Domains: Distributed Systems, ML Infrastructure, API Design
+
+EXPERIENCE
+
+Senior Software Engineer | [Company] | 20XX–Present
+• Architected microservices platform handling 50M+ daily requests, reducing p99 latency by 35%
+• Led cross-functional team of 6 engineers to deliver [project] 2 weeks ahead of schedule
+• Designed and implemented ML feature pipeline processing 2TB of data daily
+• Mentored 3 junior engineers; 2 promoted within 18 months
+
+EDUCATION
+B.S. / M.S. Computer Science | [University] | GPA: X.X (if 3.5+)
+
+✓ Use STAR format for every bullet
+✓ Quantify EVERYTHING
+✓ Show Googleyness: comfort with ambiguity, teamwork
+✓ Include side projects / open source if strong`,
+
+  "Meta":`META CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT META ATS LOOKS FOR:
+• Scale: "10B daily active users", "petabyte-scale"
+• Ownership: "drove", "owned", "led end-to-end"
+• Move fast: "shipped in 2 weeks", "iterative"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME] | your@email.com | linkedin.com/in/you
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+Senior engineer with proven ability to build, ship, and scale products used by billions.
+Thrives in fast-paced, high-ownership environments. Strong in [React/Hack/Python/C++].
+
+CORE SKILLS
+React, GraphQL, Hack/PHP, Python, C++, PyTorch
+Distributed Systems, A/B Testing, Growth Engineering
+
+EXPERIENCE
+
+Senior Software Engineer | [Company] | 20XX–Present
+• Owned end-to-end delivery of [feature] reaching 500M+ users globally
+• Drove 12% increase in DAU through [experiment], shipped in 3-week sprint cycle
+• Built real-time notification system processing 1M+ events/second with <10ms latency
+
+✓ Use "owned", "drove", "shipped" — Meta loves ownership language
+✓ Show you've worked at scale (users, data, requests)
+✓ Mention A/B testing and data-driven decisions`,
+
+  "OpenAI":`OPENAI CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT OPENAI ATS LOOKS FOR:
+• Research credentials: papers, NeurIPS, ICML, arXiv
+• Safety awareness: alignment, RLHF, interpretability
+• Deep ML: transformers, CUDA, distributed training
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME]
+your@email.com | arxiv.org/yourpapers | github.com/you
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+ML Research Engineer with expertise in large language models, RLHF, and scalable
+training infrastructure. Deep understanding of AI safety considerations.
+Published at [NeurIPS/ICML/ICLR/arXiv].
+
+SKILLS
+Frameworks: PyTorch, JAX, Triton, CUDA
+Domains: LLMs, RLHF, Alignment, Transformers, Distributed Training
+Tools: Kubernetes, SLURM, wandb, DeepSpeed
+
+RESEARCH / PUBLICATIONS
+• "[Paper title]" — NeurIPS 2024 (Citations: XX)
+• Contributed to alignment benchmark [name]
+
+EXPERIENCE
+ML Engineer | [Company] | 20XX–Present
+• Trained and fine-tuned transformer models at 70B+ parameter scale
+• Implemented RLHF pipeline reducing harmful outputs by 45%
+• Optimized training throughput by 3x via custom CUDA kernels
+
+✓ Papers are gold — even preprints count
+✓ Mention safety/alignment — it signals values fit
+✓ Show you can think about consequences of your work`,
+
+  "Anthropic":`ANTHROPIC CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT ANTHROPIC ATS LOOKS FOR:
+• AI safety: Constitutional AI, interpretability, alignment
+• Research rigor: publications, empirical thinking
+• Values alignment: mission-driven, careful reasoning
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME]
+your@email.com | Scholar Profile | GitHub
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+AI safety researcher and engineer with deep interest in building reliable,
+interpretable AI systems. Track record of rigorous empirical research.
+Committed to the responsible development of AI for humanity's long-term benefit.
+
+SKILLS
+Research: Mechanistic Interpretability, Constitutional AI, Evals, RLHF
+Engineering: PyTorch, JAX, distributed training, Python
+Writing: Strong technical communication (essential at Anthropic)
+
+RESEARCH CONTRIBUTIONS
+• [Paper]: Analyzed [X] circuits in transformer models, finding [insight]
+• Built evaluation framework for [harmful behavior] detection
+
+EXPERIENCE
+Research Engineer | [Company] | 20XX–Present
+• Developed interpretability tools revealing internal model representations
+• Designed safety evaluations for [type] of model behaviors
+• Wrote 3 internal research reports adopted as team standards
+
+✓ Writing quality matters enormously — every word counts
+✓ Show careful, nuanced thinking in your cover letter too
+✓ Intellectual humility is valued as much as confidence`,
+
+  "Amazon":`AMAZON CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT AMAZON ATS LOOKS FOR:
+• Leadership Principles: Customer Obsession, Ownership, Bias for Action
+• AWS keywords: EC2, Lambda, DynamoDB, S3, SQS
+• STAR stories explicitly mapped to LPs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME] | email | LinkedIn
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+Customer-obsessed engineer with X years delivering scalable AWS solutions.
+Demonstrated ownership of high-impact projects from concept to production.
+Strong bias for action and deep dive mindset.
+
+SKILLS
+AWS: EC2, Lambda, DynamoDB, S3, SQS, CloudFormation, EKS
+Languages: Java, Python, TypeScript
+Practices: Agile, TDD, CI/CD, Infrastructure as Code
+
+EXPERIENCE
+Software Development Engineer | [Company] | 20XX–Present
+• (Customer Obsession) Built fraud detection reducing false positives by 23%
+• (Ownership) Led end-to-end migration of legacy monolith to 12 microservices
+• (Bias for Action) Shipped MVP in 6 weeks despite ambiguous requirements
+• (Dive Deep) Root-caused systemic data pipeline issue saving $2M/yr
+
+✓ ATS scans for AWS service names — list them all
+✓ "Ownership" and "Delivered" are power words
+✓ Use STAR heavily in interviews`,
+
+  "F1 Group":`F1 / FORMULA ONE GROUP CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT F1 ATS LOOKS FOR:
+• Engineering precision and real-time systems
+• Telemetry, broadcast technology, data analytics
+• Fast delivery under extreme pressure
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME] | email | LinkedIn
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+Engineer with expertise in high-performance real-time systems and motorsport
+technology. Experienced delivering under extreme time and reliability pressure.
+Passionate about the intersection of engineering excellence and motorsport.
+
+SKILLS
+Real-time Systems, Telemetry, Python, C++, AWS/Azure
+Broadcast Technology, Data Analytics, Low-latency Architecture
+Project Delivery, Cross-team Collaboration
+
+EXPERIENCE
+Software/Systems Engineer | [Company] | 20XX–Present
+• Delivered real-time telemetry processing system with <5ms latency
+• Reduced data pipeline failures by 60% through fault-tolerant architecture
+• Collaborated with broadcast team delivering live timing to 1.5B viewers
+• Completed full project 3 weeks early despite last-minute scope changes
+
+✓ Show passion for motorsport naturally
+✓ Real-time and low-latency experience is key
+✓ Global/multi-timezone experience is a plus`,
+
+  "Motul":`MOTUL CV TEMPLATE
+══════════════════════════════════════
+
+⚡ WHAT MOTUL ATS LOOKS FOR:
+• Performance chemistry / lubrication engineering
+• Global operations experience
+• Motorsport partnerships and B2B mindset
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[YOUR NAME] | email | LinkedIn
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+Chemical/mechanical engineer with expertise in performance lubricants and
+industrial applications. Experience managing global accounts and technical
+partnerships in motorsport and heavy industry sectors.
+
+SKILLS
+Tribology, Lubricant Chemistry, Technical Sales, B2B Account Management
+Motorsport Partnerships, Supply Chain, ISO Standards
+
+EXPERIENCE
+Technical Engineer / Account Manager | [Company] | 20XX–Present
+• Managed 12 OEM accounts across Southeast Asia generating $4M revenue
+• Developed custom lubricant specification for [motorsport/industrial client]
+• Reduced customer equipment downtime by 28% through proactive oil analysis
+
+✓ Technical + commercial hybrid CVs perform best
+✓ Show motorsport/high-performance passion
+✓ Multilingual is a major plus (French company with global ops)`,
+};
+
+function getKey() {
+  return document.getElementById('api-key-home')?.value ||
+         document.getElementById('api-key-analyze')?.value ||
+         document.getElementById('api-key-tailor')?.value ||
+         localStorage.getItem('atsc_key') || '';
+}
+
+function saveKey(val) {
+  if (val) {
+    localStorage.setItem('atsc_key', val);
+    ['api-key-home','api-key-analyze','api-key-tailor'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = val;
+    });
+  }
+}
+
+function switchTab(tab) {
+  const tabs = ['home','analyze','tailor','templates'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', tabs[i]===tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function renderCompanyGrids() {
+  ['home-company-grid','template-company-grid'].forEach(gridId => {
+    document.getElementById(gridId).innerHTML = COMPANIES.map(c => `
+      <div class="company-card" onclick="${gridId==='template-company-grid'?'loadTemplate':'selectCompany'}('${c.name}')">
+        <span class="company-emoji">${c.emoji}</span>
+        <div><div class="company-name">${c.name}</div><div class="company-type">${c.type}</div></div>
+      </div>`).join('');
+  });
+}
+
+function selectCompany(name) {
+  document.getElementById('company-tailor').value = name;
+  switchTab('tailor');
+}
+
+async function callClaude(prompt, onChunk) {
+  const key = getKey();
+  if (!key) { alert('Please enter your Anthropic API key first.'); throw new Error('No API key'); }
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "x-api-key": key, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
+    body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:2000, stream:true, messages:[{role:"user",content:prompt}] })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error('API error: ' + err.slice(0,200));
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, {stream:true});
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (line.startsWith('data: ')) {
+        const data = line.slice(6).trim();
+        if (data==='[DONE]') return;
+        try {
+          const p = JSON.parse(data);
+          if (p.type==='content_block_delta' && p.delta?.text) onChunk(p.delta.text);
+        } catch {}
+      }
+    }
+  }
+}
+
+async function analyzeCV() {
+  const cv = document.getElementById('cv-input-analyze').value.trim();
+  const jd = document.getElementById('jd-input-analyze').value.trim();
+  const title = document.getElementById('job-title-analyze').value.trim();
+  const company = document.getElementById('company-analyze').value;
+  if (!cv) { alert('Please paste your CV first.'); return; }
+
+  const btn = document.getElementById('btn-analyze');
+  const spinner = document.getElementById('spinner-analyze');
+  const status = document.getElementById('status-analyze');
+  btn.disabled = true; spinner.classList.add('active');
+  status.className = 'status-pill pill-running'; status.textContent = 'Analyzing...';
+  document.getElementById('analyze-results').style.display = 'none';
+  document.getElementById('analyze-empty').style.display = 'flex';
+
+  const prompt = `You are an expert ATS analyst. Analyze this CV and return ONLY valid JSON (no markdown, no backticks):
+CV: ${cv}
+Job Title: ${title||'Not specified'}
+Company: ${company||'Not specified'}
+Job Description: ${jd||'Not provided'}
+
+Return exactly this JSON structure:
+{"ats_score":<0-100>,"score_label":"<Poor|Fair|Good|Excellent>","score_description":"<1-2 sentences>","keywords_found":["kw1","kw2"],"keywords_missing":["kw1","kw2"],"format_score":<0-100>,"impact_score":<0-100>,"recommendations":"<bullet points using • character>"}`;
+
+  let raw = '';
+  try {
+    await callClaude(prompt, chunk => { raw += chunk; });
+    const data = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    document.getElementById('analyze-empty').style.display = 'none';
+    document.getElementById('analyze-results').style.display = 'block';
+    const score = data.ats_score || 0;
+    setTimeout(() => {
+      document.getElementById('score-arc').style.strokeDashoffset = 239 - (239 * score / 100);
+      document.getElementById('score-num').textContent = score;
+    }, 100);
+    document.getElementById('score-label').textContent = data.score_label || '';
+    document.getElementById('score-desc').textContent = data.score_description || '';
+    document.getElementById('m-keywords').textContent = (data.keywords_found||[]).length;
+    document.getElementById('m-missing').textContent = (data.keywords_missing||[]).length;
+    document.getElementById('m-format').textContent = (data.format_score||0)+'%';
+    document.getElementById('m-impact').textContent = (data.impact_score||0)+'%';
+    document.getElementById('keywords-found').innerHTML = (data.keywords_found||[]).map(k=>`<span class="chip chip-found">${k}</span>`).join('');
+    document.getElementById('keywords-missing').innerHTML = (data.keywords_missing||[]).map(k=>`<span class="chip chip-missing">${k}</span>`).join('');
+    document.getElementById('recommendations-text').innerHTML = (data.recommendations||'').replace(/•/g,'<br>•').replace(/^<br>/,'');
+    status.className = 'status-pill pill-done'; status.textContent = 'Done ✓';
+  } catch(e) {
+    alert('Error: ' + e.message);
+    status.className = 'status-pill pill-idle'; status.textContent = 'Error';
+  }
+  btn.disabled = false; spinner.classList.remove('active');
+}
+
+async function tailorCV() {
+  const cv = document.getElementById('cv-input-tailor').value.trim();
+  const role = document.getElementById('role-tailor').value.trim();
+  const company = document.getElementById('company-tailor').value;
+  const jd = document.getElementById('jd-tailor').value.trim();
+  const style = document.getElementById('style-tailor').value;
+  if (!cv) { alert('Please paste your CV first.'); return; }
+
+  const btn = document.getElementById('btn-tailor');
+  const spinner = document.getElementById('spinner-tailor');
+  const status = document.getElementById('status-tailor');
+  const output = document.getElementById('tailor-output');
+  btn.disabled = true; spinner.classList.add('active');
+  status.className = 'status-pill pill-running'; status.textContent = 'Rewriting...';
+  output.innerHTML = '<span style="color:var(--accent)">Generating tailored CV...</span>';
+
+  const styleGuides = {
+    'ats-optimized':'Use heavy keyword density matching the job description. Use exact phrases from the JD. Lead with a keyword-rich professional summary.',
+    'executive':'Use executive language. Focus on strategic impact, P&L ownership, team leadership, and business outcomes.',
+    'tech':'Use technical depth. Include specific technologies, architectures, scale metrics. Show system design thinking.',
+    'startup':'Use startup language: ownership, zero-to-one, growth, velocity, shipping. Show bias for action.',
+    'academic':'Use research framing. Cite publications, methodologies, research impact, conference presentations.'
+  };
+
+  const prompt = `You are an expert CV writer who beats ATS systems and impresses recruiters at top global companies.
+
+Rewrite this CV for:
+- Role: ${role||'Not specified'}
+- Company: ${company||'Not specified'}
+- Style: ${styleGuides[style]}
+${jd?`- Incorporate JD keywords from: ${jd.slice(0,600)}`:''}
+
+ORIGINAL CV:
+${cv}
+
+RULES:
+1. Keep all facts accurate — never invent experience
+2. Strengthen bullets with quantifiable impact (use "~" prefix if estimating)
+3. Order: Summary → Skills → Experience → Education
+4. Use strong action verbs to start every bullet
+5. Add a tailored professional summary at the top
+6. Mirror language from the job description naturally
+7. Format cleanly with clear section headers
+
+Output the complete rewritten CV in clean plain text.`;
+
+  let fullText = '';
+  try {
+    await callClaude(prompt, chunk => { fullText += chunk; output.textContent = fullText; });
+    status.className = 'status-pill pill-done'; status.textContent = 'Done ✓';
+  } catch(e) {
+    output.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    status.className = 'status-pill pill-idle'; status.textContent = 'Error';
+  }
+  btn.disabled = false; spinner.classList.remove('active');
+}
+
+function loadTemplate(name) {
+  document.querySelectorAll('#template-company-grid .company-card').forEach(c => c.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const output = document.getElementById('template-output');
+  document.getElementById('template-title').innerHTML = `<div class="dot" style="background:var(--amber)"></div>${name} — CV Template & Tips`;
+  document.getElementById('template-content').textContent = TEMPLATES[name] || `${name.toUpperCase()} CV TEMPLATE\n\nResearch ${name}'s values and mirror their language.\nQuantify every achievement. Use keywords from their job descriptions.\n\nUse the "Tailor CV" tab to auto-generate a personalized version for ${name}!`;
+  output.style.display = 'block';
+  output.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function useTemplate() {
+  document.getElementById('cv-input-tailor').value = document.getElementById('template-content').textContent;
+  switchTab('tailor');
+}
+
+function copyOutput(id) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+    const btn = event.currentTarget;
+    btn.textContent = 'Copied!';
+    setTimeout(()=>btn.textContent='Copy', 2000);
+  });
+}
+
+function exportCV() {
+  const text = document.getElementById('tailor-output').textContent;
+  if (!text || text.includes('will appear here')) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  a.download = 'tailored-cv.txt';
+  a.click();
+}
+
+// Load saved key on startup
+window.onload = () => {
+  const saved = localStorage.getItem('atsc_key');
+  if (saved) ['api-key-home','api-key-analyze','api-key-tailor'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = saved;
+  });
+  renderCompanyGrids();
+};
+</script>
+</body>
+</html>
